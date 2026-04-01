@@ -26,11 +26,8 @@ start:
 ; https://wiki.osdev.org/Multiboot
 check_multiboot:
     cmp eax, 0x36d76289
-    jne .no_multiboot
+    jne bad_bootloader
     ret
-.no_multiboot:
-    mov al, "0"
-    jmp error
 
 ; Check if CPUID instruction is supported.
 ; https://wiki.osdev.org/Setting_Up_Long_Mode#Detection_of_CPUID
@@ -46,11 +43,8 @@ check_cpuid:
     push ecx
     popfd
     cmp eax, ecx
-    je .no_cpuid
+    je bad_cpu
     ret
-.no_cpuid:
-    mov al, "1"
-    jmp error
 
 ; Check if cpu supports long mode.
 ; https://wiki.osdev.org/Setting_Up_Long_Mode#Checking_for_long_mode_support
@@ -58,16 +52,13 @@ check_long_mode:
     mov eax, 0x80000000
     cpuid
     cmp eax, 0x80000001
-    jb .no_long_mode
+    jb bad_cpu
 
     mov eax, 0x80000001
     cpuid
     test edx, 1 << 29
-    jz .no_long_mode
+    jz bad_cpu
     ret
-.no_long_mode:
-    mov al, "2"
-    jmp error
 
 ; Identity map frist 1GiB of kernel addresses.
 set_up_page_tables:
@@ -121,13 +112,31 @@ enable_paging:
 
     ret
 
-; Prints `ERR: ` and the given error code to screen and hangs.
-; parameter: error code (in ascii) in al
-error:
-    mov dword [VGA + 0], 0x04520445
-    mov dword [VGA + 4], 0x043a0452
-    mov dword [VGA + 8], 0x04200420
-    mov byte  [VGA + 10], al
+; Prinits "UNSUPPORTED BOOTLOADER" in red and halts.
+bad_bootloader:
+    mov dword [VGA + 0], 0x044e0455
+    mov dword [VGA + 4], 0x04550453
+    mov dword [VGA + 8], 0x04500450
+    mov dword [VGA + 12], 0x0452044f
+    mov dword [VGA + 16], 0x04450454
+    mov dword [VGA + 20], 0x04200444
+    mov dword [VGA + 24], 0x044f0442
+    mov dword [VGA + 28], 0x0454044f
+    mov dword [VGA + 32], 0x044f044c
+    mov dword [VGA + 36], 0x04440441
+    mov dword [VGA + 40], 0x04520445
+    hlt
+
+; Prinits "UNSUPPORTED CPU" in red and halts.
+bad_cpu:
+    mov dword [VGA + 0], 0x044e0455
+    mov dword [VGA + 4], 0x04550453
+    mov dword [VGA + 8], 0x04500450
+    mov dword [VGA + 12], 0x0452044f
+    mov dword [VGA + 16], 0x04450454
+    mov dword [VGA + 20], 0x04200444
+    mov dword [VGA + 24], 0x04500443
+    mov word [VGA + 28], 0x0455
     hlt
 
 section .bss

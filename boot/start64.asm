@@ -2,6 +2,8 @@
 ; The purpose of this file is to set up the environment to call into the rust code.
 global start64
 
+extern main
+
 section .text
 bits 64
 start64:
@@ -12,6 +14,8 @@ start64:
     mov es, ax
     mov fs, ax
     mov gs, ax
+
+    call main
 
     ; print `OKAY` to screen
     mov rax, 0x2f592f412f4b2f4f
